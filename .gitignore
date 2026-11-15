@@ -1,0 +1,23 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables and secrets
+.env
+
+# Dataset files
+data/raw/
+data/processed/
+
+# Trained models
+models/
+
+# Jupyter files
+.ipynb_checkpoints/
+
+# Testing cache
+.pytest_cache/
