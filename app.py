@@ -14,17 +14,32 @@ import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
 
+from src.ui.theme import (
+    apply_theme,
+    BACKGROUND,
+    CARD as CARD_BACKGROUND,
+    BORDER as GRID_COLOR,
+    ORANGE,
+)
+from src.ui.charts import style_chart
+from src.ui.components import (
+    show_metric,
+    show_page_header,
+    show_empty_message,
+    make_download,
+    show_footer,
+)
+from src.ui.navigation import render_navigation
+from src.ui.filters import (
+    get_filter_options,
+    render_filters,
+)
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 DATA_DIR = PROJECT_ROOT / "data" / "processed"
 
 FORECAST_FILE = DATA_DIR / "test_forecasts.csv"
-
-ORANGE = "#FF8C32"
-DARK_ORANGE = ORANGE
-BACKGROUND = "#0E1117"
-CARD_BACKGROUND = "#1B1F27"
-GRID_COLOR = "#343A40"
 
 
 st.set_page_config(
@@ -39,40 +54,7 @@ st.set_page_config(
 # 2. CUSTOM STYLING
 # ============================================================
 
-st.markdown(
-    """
-    <style>
-    :root { --dq-bg:#0E1117; --dq-panel:#171C25; --dq-border:#2A303B; --dq-muted:#A7B0BE; --dq-orange:#FF8C32; }
-    .stApp { background:var(--dq-bg); color:#F4F6F8; }
-    [data-testid="stHeader"] { background:rgba(14,17,23,.92); }
-    .block-container { padding-top:1.05rem; padding-bottom:1.3rem; max-width:1500px; }
-    section[data-testid="stSidebar"] { background:#141923; border-right:1px solid var(--dq-border); }
-    section[data-testid="stSidebar"] .block-container { padding-top:.9rem; }
-    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap:.5rem; }
-    section[data-testid="stSidebar"] h3 { font-size:.92rem; margin:.15rem 0; }
-    section[data-testid="stSidebar"] [data-testid="stForm"] { border:0; padding:0; }
-    .dq-brand { display:flex; align-items:center; gap:12px; padding:2px 0 13px; border-bottom:1px solid var(--dq-border); margin-bottom:17px; }
-    .dq-mark { width:38px; height:38px; border-radius:10px; background:var(--dq-orange); color:#11151B; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:900; }
-    .dq-brand-name { color:#F7F8FA; font-size:23px; font-weight:800; letter-spacing:.4px; line-height:1.05; }
-    .dq-brand-sub { color:var(--dq-muted); font-size:10px; margin-top:4px; letter-spacing:.7px; text-transform:uppercase; }
-    .main-title { color:#F7F8FA; font-size:27px; line-height:1.15; font-weight:750; margin:0 0 3px; }
-    .main-subtitle { color:var(--dq-muted); font-size:13px; margin:0 0 15px; }
-    .section-title { color:#F7F8FA; font-size:17px; font-weight:700; margin-top:15px; margin-bottom:8px; }
-    .metric-card { background:var(--dq-panel); border:1px solid var(--dq-border); border-radius:10px; padding:13px 15px; min-height:86px; }
-    .metric-label { color:var(--dq-muted); font-size:11px; font-weight:600; letter-spacing:.3px; margin-bottom:7px; text-transform:uppercase; }
-    .metric-value { color:var(--dq-orange); font-size:23px; line-height:1.15; font-weight:780; overflow-wrap:anywhere; }
-    .insight-card { background:var(--dq-panel); border:1px solid var(--dq-border); border-left:3px solid var(--dq-orange); border-radius:8px; padding:10px 13px; margin-bottom:8px; color:#E7EAF0; font-size:13px; }
-    div[data-testid="stDataFrame"] { border:1px solid var(--dq-border); border-radius:8px; }
-    div.stDownloadButton > button, div.stFormSubmitButton > button { background:var(--dq-orange); color:#11151B; border:0; border-radius:7px; font-weight:700; }
-    div.stDownloadButton > button:hover, div.stFormSubmitButton > button:hover { background:#FFA552; color:#11151B; }
-    div[data-testid="stExpander"] { border:1px solid var(--dq-border); border-radius:8px; background:rgba(23,28,37,.5); }
-    .dq-note { color:var(--dq-muted); font-size:11px; margin:-5px 0 10px; }
-    hr { border-color:var(--dq-border); }
-    @media(max-width:900px) { .block-container{padding-top:.7rem;} .main-title{font-size:23px;} .metric-value{font-size:20px;} }
-    </style>
-    """,
-    unsafe_allow_html=True
-)
+apply_theme()
 
 
 # ============================================================
@@ -202,44 +184,6 @@ def load_family_mapping():
 # 5. CHART THEME
 # ============================================================
 
-def style_chart(fig, height=330):
-
-    fig.update_layout(
-        height=height,
-        template="plotly_dark",
-        autosize=True,
-        paper_bgcolor=BACKGROUND,
-        plot_bgcolor=BACKGROUND,
-        font=dict(
-            color="#FFFFFF",
-            family="Arial"
-        ),
-        title_font=dict(
-            color=ORANGE,
-            size=18
-        ),
-        legend=dict(
-            bgcolor="rgba(0,0,0,0)"
-        ),
-        margin=dict(l=18, r=18, t=48, b=28),
-        hoverlabel=dict(
-            bgcolor=CARD_BACKGROUND,
-            font_color="#FFFFFF"
-        )
-    )
-
-    fig.update_xaxes(
-        gridcolor=GRID_COLOR,
-        zerolinecolor=GRID_COLOR
-    )
-
-    fig.update_yaxes(
-        gridcolor=GRID_COLOR,
-        zerolinecolor=GRID_COLOR
-    )
-
-    return fig
-
 
 # ============================================================
 # 6. LOAD APPLICATION DATA
@@ -304,167 +248,21 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.sidebar.markdown("### Navigation")
+page = render_navigation()
 
-page = st.sidebar.radio(
-    "Choose Dashboard",
-    [
-        "Executive Overview",
-        "Sales Forecast Analysis",
-        "Store Performance",
-        "Product Family Analysis",
-        "Business Insights"
-    ],
-    label_visibility="collapsed"
-)
-
-st.sidebar.markdown("### Filters")
-
-
-# ============================================================
-# 8. FILTER OPTIONS
-# ============================================================
-
-minimum_date = forecast_records["sales_date"].min().date()
-maximum_date = forecast_records["sales_date"].max().date()
-
-store_options = sorted(
-    forecast_records["store_nbr"].unique().tolist()
-)
-
-family_options = sorted(
-    forecast_records["family_name"].unique().tolist()
-)
-
-
-# ============================================================
-# 9. FILTER STATE
-# ============================================================
-
-if "applied_start_date" not in st.session_state:
-
-    st.session_state.applied_start_date = minimum_date
-    st.session_state.applied_end_date = maximum_date
-    st.session_state.applied_store = "All Stores"
-    st.session_state.applied_family = "All Families"
-
-
-# ============================================================
-# 10. RESET FILTERS
-# ============================================================
-
-def reset_filters():
-
-    st.session_state.date_filter = (
-        minimum_date,
-        maximum_date
-    )
-
-    st.session_state.store_filter = "All Stores"
-    st.session_state.family_filter = "All Families"
-
-    st.session_state.applied_start_date = minimum_date
-    st.session_state.applied_end_date = maximum_date
-    st.session_state.applied_store = "All Stores"
-    st.session_state.applied_family = "All Families"
-
-
-# ============================================================
-# 11. SIDEBAR FILTERS
-# ============================================================
-
-with st.sidebar.form("dashboard_filter_form"):
-
-    selected_dates = st.date_input(
-        "Forecast Date Range",
-        value=(minimum_date, maximum_date),
-        min_value=minimum_date,
-        max_value=maximum_date,
-        key="date_filter"
-    )
-
-    selected_store = st.selectbox(
-        "Select Store",
-        ["All Stores"] + store_options,
-        key="store_filter"
-    )
-
-    selected_family = st.selectbox(
-        "Select Product Family",
-        ["All Families"] + family_options,
-        key="family_filter"
-    )
-
-    apply_filters = st.form_submit_button(
-        "Apply Filters",
-        use_container_width=True
-    )
-
-if apply_filters:
-
-    if isinstance(selected_dates, (tuple, list)):
-
-        if len(selected_dates) == 2:
-            start_date, end_date = selected_dates
-        elif len(selected_dates) == 1:
-            start_date = end_date = selected_dates[0]
-        else:
-            start_date, end_date = minimum_date, maximum_date
-
-    else:
-        start_date = end_date = selected_dates
-
-    if start_date > end_date:
-
-        st.sidebar.error("Start date cannot be after end date.")
-
-    else:
-
-        st.session_state.applied_start_date = start_date
-        st.session_state.applied_end_date = end_date
-        st.session_state.applied_store = selected_store
-        st.session_state.applied_family = selected_family
-
-
-st.sidebar.button(
-    "Reset Filters",
-    on_click=reset_filters,
-    use_container_width=True
-)
-
+(
+    minimum_date,
+    maximum_date,
+    store_options,
+    family_options,
+) = get_filter_options(forecast_records)
 
 st.markdown(
     '<div class="dq-note">FORECAST WORKSPACE &nbsp; • &nbsp; Model-generated estimates, not observed sales</div>',
     unsafe_allow_html=True
 )
 
-# ============================================================
-# 12. APPLY FILTERS
-# ============================================================
-
-filtered_data = forecast_records.copy()
-
-filtered_data = filtered_data[
-    (filtered_data["sales_date"].dt.date >=
-     st.session_state.applied_start_date)
-    &
-    (filtered_data["sales_date"].dt.date <=
-     st.session_state.applied_end_date)
-]
-
-if st.session_state.applied_store != "All Stores":
-
-    filtered_data = filtered_data[
-        filtered_data["store_nbr"] ==
-        st.session_state.applied_store
-    ]
-
-if st.session_state.applied_family != "All Families":
-
-    filtered_data = filtered_data[
-        filtered_data["family_name"] ==
-        st.session_state.applied_family
-    ]
+filtered_data = render_filters(forecast_records)
 
 
 # ============================================================
@@ -479,50 +277,6 @@ def format_number(value):
 def format_millions(value):
 
     return f"{value / 1_000_000:.2f}M"
-
-
-def show_metric(label, value):
-
-    st.markdown(
-        f"""
-        <div class="metric-card">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-
-def show_page_header(title, subtitle):
-
-    st.markdown(
-        f"""
-        <div class="main-title">{title}</div>
-        <div class="main-subtitle">{subtitle}</div>
-        """,
-        unsafe_allow_html=True
-    )
-
-
-def show_empty_message():
-
-    st.warning(
-        "No forecast records match the selected filters. "
-        "Change the filters to view the dashboard."
-    )
-
-
-def make_download(data, filename, label="Download CSV"):
-
-    csv_data = data.to_csv(index=False).encode("utf-8")
-
-    st.download_button(
-        label=label,
-        data=csv_data,
-        file_name=filename,
-        mime="text/csv"
-    )
 
 
 def daily_summary(data):
@@ -1546,22 +1300,5 @@ elif page == "Business Insights":
 # ============================================================
 # 20. FOOTER
 # ============================================================
-
-st.markdown("---")
-
-st.markdown(
-    """
-    <div style="
-        text-align:center;
-        color:#8B949E;
-        font-size:12px;
-        padding:10px;
-    ">
-        DemandIQ | Sales Intelligence & Demand Forecasting Platform
-        <br>
-        Built with Python, MySQL, Pandas, Scikit-learn, Streamlit and Plotly
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+show_footer()
 
