@@ -1,12 +1,15 @@
 import streamlit as st
 
 
-BACKGROUND = "#0B0D10"
-PANEL = "#15191F"
-CARD = "#1B2028"
-BORDER = "#303743"
-ORANGE = "#F28C28"
-PRIMARY_TEXT = "#F4F5F7"
+BACKGROUND = "#080A0D"
+SIDEBAR = "#101318"
+PANEL = "#11151B"
+CARD = "#171C24"
+BORDER = "#343B46"
+ORANGE = "#C65A0A"
+HIGHLIGHT = "#E87516"
+HOVER = "#F08A24"
+PRIMARY_TEXT = "#F5F6F8"
 SECONDARY_TEXT = "#AAB2BF"
 
 
@@ -18,113 +21,153 @@ def apply_theme():
         <style>
         :root {{
             --dq-bg:{BACKGROUND};
+            --dq-sidebar:{SIDEBAR};
             --dq-panel:{PANEL};
             --dq-card:{CARD};
             --dq-border:{BORDER};
             --dq-muted:{SECONDARY_TEXT};
             --dq-orange:{ORANGE};
+            --dq-highlight:{HIGHLIGHT};
+            --dq-hover:{HOVER};
         }}
         .stApp {{
             background:var(--dq-bg);
             color:{PRIMARY_TEXT};
         }}
         [data-testid="stHeader"] {{
-            background:rgba(11,13,16,.92);
+            background:{BACKGROUND};
+            display:none;
+        }}
+        [data-testid="stToolbar"] {{
+            visibility:hidden;
+            display:none;
         }}
         .block-container {{
-            padding-top:1.05rem;
-            padding-bottom:1.3rem;
-            max-width:1500px;
+            padding:0.45rem 1.25rem 1rem;
+            max-width:none;
+        }}
+        [data-testid="stMainBlockContainer"] {{
+            padding-top:.45rem;
         }}
         section[data-testid="stSidebar"] {{
-            background:{PANEL};
+            background:var(--dq-sidebar);
             border-right:1px solid var(--dq-border);
+            min-width:220px;
+            max-width:220px;
         }}
         section[data-testid="stSidebar"] .block-container {{
-            padding-top:.9rem;
+            padding:0.75rem 0.75rem 0.5rem;
         }}
         section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
-            gap:.5rem;
+            gap:.38rem;
         }}
         section[data-testid="stSidebar"] h3 {{
             font-size:.92rem;
-            margin:.15rem 0;
+            margin:.1rem 0 .35rem;
+            color:{PRIMARY_TEXT};
         }}
         section[data-testid="stSidebar"] [data-testid="stForm"] {{
             border:0;
             padding:0;
         }}
+        section[data-testid="stSidebar"] [data-testid="stRadio"] label {{
+            min-height:34px;
+            border-radius:6px;
+            padding:6px 8px;
+            margin:1px 0;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {{
+            background:var(--dq-orange);
+            color:#FFFFFF;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p {{
+            color:#FFFFFF;
+            font-weight:750;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stRadio"] input {{
+            accent-color:var(--dq-highlight);
+        }}
         .dq-brand {{
             display:flex;
             align-items:center;
-            gap:12px;
-            padding:2px 0 13px;
+            gap:10px;
+            padding:2px 0 10px;
             border-bottom:1px solid var(--dq-border);
-            margin-bottom:17px;
+            margin-bottom:12px;
         }}
         .dq-mark {{
-            width:38px;
-            height:38px;
-            border-radius:10px;
+            width:34px;
+            height:34px;
+            border-radius:8px;
             background:var(--dq-orange);
-            color:#11151B;
+            color:#FFFFFF;
             display:flex;
             align-items:center;
             justify-content:center;
-            font-size:19px;
+            font-size:17px;
             font-weight:900;
         }}
         .dq-brand-name {{
             color:{PRIMARY_TEXT};
-            font-size:23px;
+            font-size:21px;
             font-weight:800;
             letter-spacing:.4px;
             line-height:1.05;
         }}
         .dq-brand-sub {{
             color:var(--dq-muted);
-            font-size:10px;
-            margin-top:4px;
-            letter-spacing:.7px;
+            font-size:8.5px;
+            margin-top:3px;
+            letter-spacing:.5px;
             text-transform:uppercase;
         }}
         .main-title {{
             color:{PRIMARY_TEXT};
-            font-size:27px;
+            font-size:24px;
             line-height:1.15;
             font-weight:750;
-            margin:0 0 3px;
+            margin:0 0 4px 0;
+            display:block;
+            position:relative;
+            z-index:2;
+            opacity:1;
+            overflow:visible;
+        }}
+        .main-header {{
+            display:block;
+            width:100%;
+            margin:0 0 10px 0;
+            padding:0;
         }}
         .main-subtitle {{
             color:var(--dq-muted);
-            font-size:13px;
-            margin:0 0 15px;
+            font-size:12px;
+            margin:2px 0 8px;
         }}
         .section-title {{
             color:{PRIMARY_TEXT};
-            font-size:17px;
+            font-size:15px;
             font-weight:700;
-            margin-top:15px;
-            margin-bottom:8px;
+            margin:8px 0 6px;
         }}
         .metric-card {{
             background:var(--dq-card);
             border:1px solid var(--dq-border);
-            border-radius:10px;
-            padding:13px 15px;
-            min-height:86px;
+            border-radius:8px;
+            padding:9px 11px;
+            min-height:72px;
         }}
         .metric-label {{
             color:var(--dq-muted);
-            font-size:11px;
+            font-size:9.5px;
             font-weight:600;
             letter-spacing:.3px;
-            margin-bottom:7px;
+            margin-bottom:5px;
             text-transform:uppercase;
         }}
         .metric-value {{
-            color:var(--dq-orange);
-            font-size:23px;
+            color:var(--dq-highlight);
+            font-size:19px;
             line-height:1.15;
             font-weight:780;
             overflow-wrap:anywhere;
@@ -134,37 +177,75 @@ def apply_theme():
             border:1px solid var(--dq-border);
             border-left:3px solid var(--dq-orange);
             border-radius:8px;
-            padding:10px 13px;
-            margin-bottom:8px;
+            padding:8px 10px;
+            margin-bottom:6px;
             color:{PRIMARY_TEXT};
-            font-size:13px;
+            font-size:12px;
         }}
         div[data-testid="stDataFrame"] {{
             border:1px solid var(--dq-border);
             border-radius:8px;
+            background:var(--dq-panel);
         }}
         div.stDownloadButton > button,
         div.stFormSubmitButton > button {{
             background:var(--dq-orange);
-            color:#11151B;
+            color:#FFFFFF;
             border:0;
             border-radius:7px;
             font-weight:700;
+            min-height:34px;
         }}
         div.stDownloadButton > button:hover,
         div.stFormSubmitButton > button:hover {{
-            background:#FFA552;
+            background:var(--dq-hover);
             color:#11151B;
         }}
         div[data-testid="stExpander"] {{
             border:1px solid var(--dq-border);
             border-radius:8px;
-            background:rgba(21,25,31,.5);
+            background:var(--dq-panel);
+            margin-top:6px;
+        }}
+        div[data-testid="stPlotlyChart"] {{
+            border:1px solid var(--dq-border);
+            border-radius:8px;
+            background:var(--dq-panel);
+            padding:2px;
+        }}
+        div[data-testid="stMetric"] {{
+            background:var(--dq-card);
+            border:1px solid var(--dq-border);
+            border-radius:8px;
+        }}
+        div[data-testid="stFormSubmitButton"] button {{
+            background:{ORANGE};
+        }}
+        section[data-testid="stSidebar"] div[data-testid="stButton"] button {{
+            border:1px solid var(--dq-border);
+            background:{PANEL};
+            color:{PRIMARY_TEXT};
+            min-height:34px;
+        }}
+        section[data-testid="stSidebar"] div[data-testid="stButton"] button:hover {{
+            border-color:{HOVER};
+            color:{HOVER};
         }}
         .dq-note {{
             color:var(--dq-muted);
+            font-size:9.5px;
+            margin:-3px 0 7px;
+        }}
+        .dq-filter-count {{
+            position:sticky;
+            bottom:0;
+            padding:8px 10px;
+            margin-top:10px;
+            border:1px solid var(--dq-border);
+            border-radius:7px;
+            background:{CARD};
+            color:{SECONDARY_TEXT};
             font-size:11px;
-            margin:-5px 0 10px;
         }}
         hr {{
             border-color:var(--dq-border);

@@ -16,7 +16,7 @@ def format_number(value):
 
 
 def format_millions(value):
-    return f"{value / 1_000_000:.2f}M"
+    return f"{value:,.0f}"
 
 
 def render_sales_forecast(filtered_data):
@@ -65,28 +65,76 @@ def render_sales_forecast(filtered_data):
             format_number(len(daily)),
         )
 
-    st.markdown(
-        '<div class="section-title">Forecast Trend</div>',
-        unsafe_allow_html=True,
-    )
+    top_left, top_right = st.columns([1.25, 1], gap="small")
 
-    fig = px.line(
+    with top_left:
+        st.markdown("#### 1. Daily Forecast Trend")
+        fig = px.line(
         daily,
         x="sales_date",
         y="predicted_sales",
         markers=True,
         title="Daily Predicted Sales",
-    )
+        )
+        fig.update_traces(
+            line=dict(color=ORANGE, width=2.5),
+            marker=dict(size=6),
+        )
+        st.plotly_chart(
+            style_chart(fig, 220),
+            use_container_width=True,
+        )
 
-    fig.update_traces(
-        line=dict(color=ORANGE, width=3),
-        marker=dict(size=7),
-    )
+    with top_right:
+        st.markdown("#### 2. Daily Forecast Comparison")
+        comparison = daily.copy()
+        comparison["sales_date"] = (
+            comparison["sales_date"].dt.strftime("%Y-%m-%d")
+        )
+        fig = px.bar(
+            comparison,
+            x="sales_date",
+            y="predicted_sales",
+            title="Daily Forecast Comparison",
+        )
+        fig.update_traces(marker_color=ORANGE)
+        st.plotly_chart(
+            style_chart(fig, 220),
+            use_container_width=True,
+        )
 
-    st.plotly_chart(
-        style_chart(fig, 340),
-        use_container_width=True,
-    )
+    bottom_left, bottom_right = st.columns([1, 1], gap="small")
+
+    with bottom_left:
+        st.markdown("#### 3. Forecast Distribution")
+        fig = px.histogram(
+            filtered_data,
+            x="predicted_sales",
+            nbins=50,
+            title="Distribution of Predicted Sales",
+        )
+        fig.update_traces(marker_color=ORANGE)
+        st.plotly_chart(
+            style_chart(fig, 220),
+            use_container_width=True,
+        )
+
+    with bottom_right:
+        st.markdown("#### 4. Highest and Lowest Forecast Days")
+        highest_days = daily.nlargest(5, "predicted_sales").copy()
+        lowest_days = daily.nsmallest(5, "predicted_sales").copy()
+        highest_days["sales_date"] = highest_days["sales_date"].dt.strftime("%Y-%m-%d")
+        lowest_days["sales_date"] = lowest_days["sales_date"].dt.strftime("%Y-%m-%d")
+        highest_days["predicted_sales"] = highest_days["predicted_sales"].round(2)
+        lowest_days["predicted_sales"] = lowest_days["predicted_sales"].round(2)
+
+        table_left, table_right = st.columns(2, gap="small")
+        with table_left:
+            st.markdown("##### Highest")
+            st.dataframe(highest_days, use_container_width=True, hide_index=True)
+        with table_right:
+            st.markdown("##### Lowest")
+            st.dataframe(lowest_days, use_container_width=True, hide_index=True)
 
     with st.expander(
         "Daily forecast details and CSV export",
@@ -107,22 +155,6 @@ def render_sales_forecast(filtered_data):
         make_download(
             daily_display,
             "daily_forecast_analysis.csv",
-        )
-
-    with st.expander(
-        "Forecast distribution",
-        expanded=False,
-    ):
-        fig = px.histogram(
-            filtered_data,
-            x="predicted_sales",
-            nbins=50,
-            title="Distribution of Predicted Sales",
-        )
-        fig.update_traces(marker_color=ORANGE)
-        st.plotly_chart(
-            style_chart(fig, 300),
-            use_container_width=True,
         )
 
     st.caption(

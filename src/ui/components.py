@@ -4,8 +4,10 @@ import streamlit as st
 def show_page_header(title, subtitle):
     st.markdown(
         f"""
-        <div class="main-title">{title}</div>
-        <div class="main-subtitle">{subtitle}</div>
+        <div class="main-header">
+            <div class="main-title">{title}</div>
+            <div class="main-subtitle">{subtitle}</div>
+        </div>
         """,
         unsafe_allow_html=True,
     )

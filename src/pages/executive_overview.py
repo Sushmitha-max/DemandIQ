@@ -20,7 +20,7 @@ def format_number(value):
 
 
 def format_millions(value):
-    return f"{value / 1_000_000:.2f}M"
+    return f"{value:,.0f}"
 
 
 def render_executive_overview(
@@ -67,42 +67,34 @@ def render_executive_overview(
             format_number(total_families),
         )
 
-    st.markdown(
-        '<div class="section-title">Daily Sales Forecast</div>',
-        unsafe_allow_html=True,
-    )
-
     daily = daily_forecast_summary(filtered_data)
-
-    fig = px.line(
-        daily,
-        x="sales_date",
-        y="predicted_sales",
-        markers=True,
-        title="Total Predicted Sales by Date",
-    )
-
-    fig.update_traces(
-        line=dict(color=ORANGE, width=3),
-        marker=dict(size=7),
-    )
-
-    fig.update_yaxes(title="Predicted Sales")
-    fig.update_xaxes(title="Date")
-
-    st.plotly_chart(
-        style_chart(fig),
-        use_container_width=True,
-    )
-
-    col1, col2 = st.columns(2)
-
     store_summary = store_forecast_totals(filtered_data)
     family_summary = product_family_forecast_totals(filtered_data)
 
-    with col1:
-        st.markdown("#### Top 10 Stores")
+    main_col, side_col = st.columns([3, 2], gap="small")
 
+    with main_col:
+        st.markdown("#### Daily Sales Forecast")
+        fig = px.line(
+            daily,
+            x="sales_date",
+            y="predicted_sales",
+            markers=True,
+            title="Total Predicted Sales by Date",
+        )
+        fig.update_traces(
+            line=dict(color=ORANGE, width=2.5),
+            marker=dict(size=6),
+        )
+        fig.update_yaxes(title="Predicted Sales")
+        fig.update_xaxes(title="Date")
+        st.plotly_chart(
+            style_chart(fig, 480),
+            use_container_width=True,
+        )
+
+    with side_col:
+        st.markdown("#### Top 10 Stores")
         top_stores = store_summary.head(10).sort_values(
             "predicted_sales",
             ascending=True,
@@ -120,15 +112,14 @@ def render_executive_overview(
         )
 
         fig.update_traces(marker_color=ORANGE)
+        fig.update_yaxes(dtick=1, tickfont=dict(size=11))
 
         st.plotly_chart(
-            style_chart(fig, 300),
+            style_chart(fig, 250, margin_left=70),
             use_container_width=True,
         )
 
-    with col2:
         st.markdown("#### Top 10 Product Families")
-
         top_families = family_summary.head(10).sort_values(
             "predicted_sales",
             ascending=True,
@@ -143,9 +134,10 @@ def render_executive_overview(
         )
 
         fig.update_traces(marker_color=ORANGE)
+        fig.update_yaxes(dtick=1, tickfont=dict(size=10))
 
         st.plotly_chart(
-            style_chart(fig, 300),
+            style_chart(fig, 250, margin_left=120),
             use_container_width=True,
         )
 

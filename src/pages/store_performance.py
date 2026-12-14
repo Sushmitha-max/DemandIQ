@@ -19,7 +19,7 @@ def format_number(value):
 
 
 def format_millions(value):
-    return f"{value / 1_000_000:.2f}M"
+    return f"{value:,.0f}"
 
 
 def render_store_performance(filtered_data):
@@ -94,7 +94,7 @@ def render_store_performance(filtered_data):
         fig.update_traces(marker_color=ORANGE)
 
         st.plotly_chart(
-            style_chart(fig, 330),
+            style_chart(fig, 280, margin_left=70),
             use_container_width=True,
         )
 
@@ -121,16 +121,14 @@ def render_store_performance(filtered_data):
         fig.update_traces(marker_color=ORANGE)
 
         st.plotly_chart(
-            style_chart(fig, 330),
+            style_chart(fig, 280, margin_left=70),
             use_container_width=True,
         )
 
-    with st.expander(
-        "Detailed store analysis, rankings and insights",
-        expanded=False,
-    ):
-        st.markdown("#### All Store Comparison")
+    comparison_col, individual_col = st.columns(2, gap="small")
 
+    with comparison_col:
+        st.markdown("#### 2. Store Sales Comparison")
         all_store_chart = store_summary.sort_values(
             "total_predicted_sales",
             ascending=False,
@@ -138,59 +136,30 @@ def render_store_performance(filtered_data):
         all_store_chart["store_nbr"] = (
             all_store_chart["store_nbr"].astype(str)
         )
-
         fig = px.bar(
             all_store_chart,
             x="store_nbr",
             y="total_predicted_sales",
             title="Predicted Sales by Store",
         )
-
         fig.update_traces(marker_color=ORANGE)
-
         st.plotly_chart(
-            style_chart(fig, 330),
+            style_chart(fig, 240, margin_left=70),
             use_container_width=True,
         )
 
-        st.markdown("#### Individual Store Analysis")
-
+    with individual_col:
+        st.markdown("#### 3. Individual Store Analysis")
         selected_store_detail = st.selectbox(
             "Choose a Store",
             sorted(store_summary["store_nbr"].unique()),
             format_func=lambda value: f"Store {value}",
+            key="store_performance_visible_store",
         )
-
         individual_store = filtered_data[
             filtered_data["store_nbr"] == selected_store_detail
         ]
-
-        store_total = individual_store["predicted_sales"].sum()
-        store_average = individual_store["predicted_sales"].mean()
-        store_days = individual_store["sales_date"].nunique()
-
-        col1, col2, col3 = st.columns(3)
-
-        with col1:
-            show_metric(
-                "Store Predicted Sales",
-                format_number(store_total),
-            )
-
-        with col2:
-            show_metric(
-                "Avg. Store–Family–Day Forecast",
-                f"{store_average:,.2f}",
-            )
-
-        with col3:
-            show_metric(
-                "Forecast Days",
-                format_number(store_days),
-            )
-
         store_daily = daily_forecast_summary(individual_store)
-
         fig = px.line(
             store_daily,
             x="sales_date",
@@ -198,16 +167,19 @@ def render_store_performance(filtered_data):
             markers=True,
             title=f"Daily Forecast — Store {selected_store_detail}",
         )
-
         fig.update_traces(
-            line=dict(color=ORANGE, width=3),
+            line=dict(color=ORANGE, width=2.5),
+            marker=dict(size=5),
         )
-
         st.plotly_chart(
-            style_chart(fig, 320),
+            style_chart(fig, 240),
             use_container_width=True,
         )
 
+    with st.expander(
+        "Detailed store analysis, rankings and insights",
+        expanded=False,
+    ):
         st.markdown("#### Complete Store Ranking")
 
         display_columns = [

@@ -19,7 +19,7 @@ def format_number(value):
 
 
 def format_millions(value):
-    return f"{value / 1_000_000:.2f}M"
+    return f"{value:,.0f}"
 
 
 def render_product_family(filtered_data):
@@ -95,7 +95,7 @@ def render_product_family(filtered_data):
         fig.update_traces(marker_color=ORANGE)
 
         st.plotly_chart(
-            style_chart(fig, 330),
+            style_chart(fig, 280, margin_left=120),
             use_container_width=True,
         )
 
@@ -121,75 +121,59 @@ def render_product_family(filtered_data):
         fig.update_traces(marker_color=ORANGE)
 
         st.plotly_chart(
-            style_chart(fig, 330),
+            style_chart(fig, 280, margin_left=120),
             use_container_width=True,
         )
 
-    with st.expander(
-        "Detailed product-family analysis, rankings and insights",
-        expanded=False,
-    ):
-        st.markdown("#### Product Family Comparison")
-
-        fig = px.bar(
-            family_summary.sort_values(
-                "total_predicted_sales",
-                ascending=False,
-            ),
-            x="family_name",
-            y="total_predicted_sales",
-            title="Predicted Sales by Product Family",
-        )
-
-        fig.update_traces(marker_color=ORANGE)
-
-        fig.update_xaxes(
-            tickangle=-45,
+    st.markdown("#### 2. Product-Family Sales Comparison")
+    comparison = family_summary.sort_values(
+        "total_predicted_sales",
+        ascending=False,
+    ).copy()
+    fig = px.bar(
+        comparison,
+        x="total_predicted_sales",
+        y="family_name",
+        orientation="h",
+        title="Predicted Sales by Product Family",
+    )
+    fig.update_traces(
+        marker_color=ORANGE,
+        texttemplate=None,
+    )
+    fig.update_layout(
+        yaxis=dict(
+            categoryorder="array",
+            categoryarray=comparison["family_name"].tolist(),
             title="Product Family",
-        )
+            title_font=dict(size=11),
+            tickfont=dict(size=9),
+        ),
+        xaxis=dict(
+            title="Predicted Sales",
+            tickformat=",.0f",
+            tickfont=dict(size=11),
+        ),
+        title_font=dict(size=14),
+    )
+    st.plotly_chart(
+        style_chart(fig, 520, margin_left=175),
+        use_container_width=True,
+    )
 
-        st.plotly_chart(
-            style_chart(fig, 350),
-            use_container_width=True,
-        )
+    individual_col, insight_col = st.columns([2, 1], gap="small")
 
-        st.markdown("#### Individual Product Family Analysis")
-
+    with individual_col:
+        st.markdown("#### 3. Individual Product-Family Analysis")
         selected_family_detail = st.selectbox(
             "Choose a Product Family",
             sorted(family_summary["family_name"].unique()),
+            key="product_family_visible_family",
         )
-
         individual_family = filtered_data[
             filtered_data["family_name"] == selected_family_detail
         ]
-
-        family_total = individual_family["predicted_sales"].sum()
-        family_average = individual_family["predicted_sales"].mean()
-        family_stores = individual_family["store_nbr"].nunique()
-
-        col1, col2, col3 = st.columns(3)
-
-        with col1:
-            show_metric(
-                "Family Predicted Sales",
-                format_number(family_total),
-            )
-
-        with col2:
-            show_metric(
-                "Avg. Store–Family–Day Forecast",
-                f"{family_average:,.2f}",
-            )
-
-        with col3:
-            show_metric(
-                "Stores Selling Family",
-                format_number(family_stores),
-            )
-
         family_daily = daily_forecast_summary(individual_family)
-
         fig = px.line(
             family_daily,
             x="sales_date",
@@ -197,72 +181,40 @@ def render_product_family(filtered_data):
             markers=True,
             title=f"Daily Forecast — {selected_family_detail}",
         )
-
         fig.update_traces(
-            line=dict(color=ORANGE, width=3),
+            line=dict(color=ORANGE, width=2.5),
+            marker=dict(size=5),
         )
-
         st.plotly_chart(
-            style_chart(fig, 320),
+            style_chart(fig, 240),
             use_container_width=True,
         )
 
-        st.markdown("#### Complete Product Family Ranking")
+    st.markdown("#### 4. Complete Product Family Ranking")
 
-        display_columns = [
-            "rank",
-            "product_family_id",
-            "family_name",
-            "total_predicted_sales",
-            "average_record_sales",
-            "forecast_records",
-            "forecast_days",
-            "stores",
-            "sales_share_percent",
-        ]
+    display_columns = [
+        "rank",
+        "product_family_id",
+        "family_name",
+        "total_predicted_sales",
+        "average_record_sales",
+        "forecast_records",
+        "forecast_days",
+        "stores",
+        "sales_share_percent",
+    ]
 
-        family_display = family_summary[display_columns].copy()
-        family_display = family_display.round(2)
+    family_display = family_summary[display_columns].copy()
+    family_display = family_display.round(2)
 
-        st.dataframe(
-            family_display,
-            use_container_width=True,
-            hide_index=True,
-        )
+    st.dataframe(
+        family_display,
+        use_container_width=True,
+        hide_index=True,
+        height=240,
+    )
 
-        make_download(
-            family_display,
-            "product_family_analysis.csv",
-        )
-
-        st.markdown("#### Product Family Insights")
-
-        st.markdown(
-            f"""
-            <div class="insight-card">
-                <b>Highest forecast:</b>
-                {top_family['family_name']}
-                with {format_number(top_family['total_predicted_sales'])}
-                predicted sales.
-            </div>
-
-            <div class="insight-card">
-                <b>Lowest forecast:</b>
-                {lowest_family['family_name']}
-                with {format_number(lowest_family['total_predicted_sales'])}
-                predicted sales.
-            </div>
-
-            <div class="insight-card">
-                <b>Average family forecast:</b>
-                {format_number(family_summary['total_predicted_sales'].mean())}
-                predicted sales per product family.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        st.caption(
-            "Product family rankings are based on model-generated "
-            "forecasts, not actual observed sales.",
-        )
+    make_download(
+        family_display,
+        "product_family_analysis.csv",
+    )

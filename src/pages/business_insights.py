@@ -20,14 +20,14 @@ def format_number(value):
 
 
 def format_millions(value):
-    return f"{value / 1_000_000:.2f}M"
+    return f"{value:,.0f}"
 
 
 def render_business_insights(filtered_data):
     """Render the existing Business Insights page."""
 
     show_page_header(
-        "Business Insights & Recommendations",
+        "Business Insights",
         "Translate forecast patterns into practical business observations.",
     )
 
@@ -180,7 +180,7 @@ def render_business_insights(filtered_data):
     fig.update_traces(marker_color=ORANGE)
 
     st.plotly_chart(
-        style_chart(fig, 320),
+        style_chart(fig, 280, margin_left=70),
         use_container_width=True,
     )
 
@@ -200,7 +200,7 @@ def render_business_insights(filtered_data):
     fig.update_traces(marker_color=ORANGE)
 
     st.plotly_chart(
-        style_chart(fig, 320),
+        style_chart(fig, 280, margin_left=120),
         use_container_width=True,
     )
 
