@@ -59,11 +59,7 @@ def load_family_mapping():
 
         if connection is not None:
             try:
-                if hasattr(connection, "is_connected"):
-                    if connection.is_connected():
-                        connection.close()
-                else:
-                    connection.close()
+                connection.close()
             except Exception:
                 pass
 

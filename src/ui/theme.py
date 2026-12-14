@@ -208,10 +208,10 @@ def apply_theme():
             margin-top:6px;
         }}
         div[data-testid="stPlotlyChart"] {{
-            border:1px solid var(--dq-border);
             border-radius:8px;
             background:var(--dq-panel);
-            padding:2px;
+            padding:0;
+            box-shadow:inset 0 0 0 1px var(--dq-border);
         }}
         div[data-testid="stMetric"] {{
             background:var(--dq-card);
