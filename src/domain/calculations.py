@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 
 def daily_forecast_summary(data):
@@ -125,4 +126,78 @@ def rank_summary(summary, total_column):
         1,
         len(result) + 1,
     )
+    return result
+
+
+def store_contribution_summary(data):
+    """Return store totals with safely calculated forecast sales shares."""
+
+    return aggregate_store_performance(data)
+
+
+def product_family_contribution_summary(data):
+    """Return family totals with safely calculated forecast sales shares."""
+
+    return aggregate_product_family_performance(data)
+
+
+def calculate_daily_forecast_changes(daily_summary):
+    """Add previous-day absolute and percentage forecast movements."""
+
+    if daily_summary is None or daily_summary.empty:
+        result = pd.DataFrame(
+            columns=[
+                "sales_date",
+                "predicted_sales",
+                "previous_predicted_sales",
+                "absolute_change",
+                "percentage_change",
+                "is_anomaly",
+                "anomaly_threshold_percent",
+            ]
+        )
+        return result
+
+    result = daily_summary.copy()
+    result = result.sort_values("sales_date").reset_index(drop=True)
+    result["previous_predicted_sales"] = (
+        result["predicted_sales"].shift(1)
+    )
+    result["absolute_change"] = (
+        result["predicted_sales"]
+        - result["previous_predicted_sales"]
+    )
+
+    previous = result["previous_predicted_sales"]
+    near_zero_previous = previous.abs() <= 1e-9
+    valid_percentage = previous.notna() & ~near_zero_previous
+
+    result["percentage_change"] = np.nan
+    result.loc[valid_percentage, "percentage_change"] = (
+        result.loc[valid_percentage, "absolute_change"]
+        / previous.loc[valid_percentage].abs()
+        * 100
+    )
+
+    absolute_percentages = (
+        result["percentage_change"]
+        .dropna()
+        .abs()
+    )
+
+    if len(absolute_percentages) < 4:
+        threshold = np.nan
+    else:
+        median = absolute_percentages.median()
+        mad = (absolute_percentages - median).abs().median()
+        threshold = median + (3 * 1.4826 * mad)
+
+    result["anomaly_threshold_percent"] = threshold
+    result["is_anomaly"] = (
+        result["percentage_change"].notna()
+        & result["percentage_change"].abs().ge(threshold)
+        if pd.notna(threshold)
+        else False
+    )
+
     return result

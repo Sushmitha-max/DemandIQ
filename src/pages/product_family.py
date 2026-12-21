@@ -22,7 +22,7 @@ def format_millions(value):
     return f"{value:,.0f}"
 
 
-def render_product_family(filtered_data):
+def render_product_family(filtered_data, family_ranking_data=None):
     """Render the existing Product Family Analysis page."""
 
     show_page_header(
@@ -30,18 +30,31 @@ def render_product_family(filtered_data):
         "Understand forecasted demand across product categories.",
     )
 
-    family_summary = aggregate_product_family_performance(
+    family_ranking_data = (
         filtered_data
+        if family_ranking_data is None
+        else family_ranking_data
+    )
+    family_summary = aggregate_product_family_performance(
+        family_ranking_data
     )
 
     total_family_sales = family_summary[
         "total_predicted_sales"
     ].sum()
 
-    top_family = family_summary.iloc[0]
-    lowest_family = family_summary.sort_values(
-        "total_predicted_sales"
-    ).iloc[0]
+    top_family = (
+        family_summary.iloc[0]
+        if not family_summary.empty
+        else None
+    )
+    lowest_family = (
+        family_summary.sort_values(
+            "total_predicted_sales"
+        ).iloc[0]
+        if not family_summary.empty
+        else None
+    )
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -68,62 +81,76 @@ def render_product_family(filtered_data):
     with col4:
         show_metric(
             "Top Product Family",
-            str(top_family["family_name"]),
+            (
+                str(top_family["family_name"])
+                if top_family is not None
+                else "N/A"
+            ),
         )
 
     col1, col2 = st.columns(2)
 
     with col1:
         st.markdown("#### Top 10 Product Families")
+        if len(family_summary) < 2:
+            st.info(
+                "Top 10 ranking requires at least two product "
+                "families after filters."
+            )
+        else:
+            top_families = family_summary.nlargest(
+                10,
+                "total_predicted_sales",
+            ).sort_values(
+                "total_predicted_sales",
+                ascending=True,
+            )
 
-        top_families = family_summary.nlargest(
-            10,
-            "total_predicted_sales",
-        ).sort_values(
-            "total_predicted_sales",
-            ascending=True,
-        )
+            fig = px.bar(
+                top_families,
+                x="total_predicted_sales",
+                y="family_name",
+                orientation="h",
+                title="Top 10 Product Families",
+            )
 
-        fig = px.bar(
-            top_families,
-            x="total_predicted_sales",
-            y="family_name",
-            orientation="h",
-            title="Top 10 Product Families",
-        )
+            fig.update_traces(marker_color=ORANGE)
 
-        fig.update_traces(marker_color=ORANGE)
-
-        st.plotly_chart(
-            style_chart(fig, 280, margin_left=120),
-            use_container_width=True,
-        )
+            st.plotly_chart(
+                style_chart(fig, 280, margin_left=120),
+                use_container_width=True,
+            )
 
     with col2:
         st.markdown("#### Bottom 10 Product Families")
+        if len(family_summary) < 2:
+            st.info(
+                "Bottom 10 ranking requires at least two product "
+                "families after filters."
+            )
+        else:
+            bottom_families = family_summary.nsmallest(
+                10,
+                "total_predicted_sales",
+            ).sort_values(
+                "total_predicted_sales",
+                ascending=True,
+            )
 
-        bottom_families = family_summary.nsmallest(
-            10,
-            "total_predicted_sales",
-        ).sort_values(
-            "total_predicted_sales",
-            ascending=True,
-        )
+            fig = px.bar(
+                bottom_families,
+                x="total_predicted_sales",
+                y="family_name",
+                orientation="h",
+                title="Bottom 10 Product Families",
+            )
 
-        fig = px.bar(
-            bottom_families,
-            x="total_predicted_sales",
-            y="family_name",
-            orientation="h",
-            title="Bottom 10 Product Families",
-        )
+            fig.update_traces(marker_color=ORANGE)
 
-        fig.update_traces(marker_color=ORANGE)
-
-        st.plotly_chart(
-            style_chart(fig, 280, margin_left=120),
-            use_container_width=True,
-        )
+            st.plotly_chart(
+                style_chart(fig, 280, margin_left=120),
+                use_container_width=True,
+            )
 
     st.markdown("#### 2. Product-Family Sales Comparison")
     comparison = family_summary.sort_values(
@@ -165,9 +192,12 @@ def render_product_family(filtered_data):
 
     with individual_col:
         st.markdown("#### 3. Individual Product-Family Analysis")
+        individual_family_options = sorted(
+            filtered_data["family_name"].unique()
+        )
         selected_family_detail = st.selectbox(
             "Choose a Product Family",
-            sorted(family_summary["family_name"].unique()),
+            individual_family_options,
             key="product_family_visible_family",
         )
         individual_family = filtered_data[

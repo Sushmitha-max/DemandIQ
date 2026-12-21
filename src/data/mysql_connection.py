@@ -14,9 +14,6 @@ def create_connection():
         )
 
         if connection.is_connected():
-            print("DemandIQ MySQL connection successful!")
             return connection
-
-    except mysql.connector.Error as error:
-        print("MySQL connection failed:", error)
+    except mysql.connector.Error:
         return None

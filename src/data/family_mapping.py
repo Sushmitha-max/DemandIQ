@@ -40,11 +40,10 @@ def load_family_mapping():
 
         return mapping
 
-    except Exception as error:
+    except Exception:
         st.warning(
             "Product family names could not be loaded from "
-            "MySQL. Using family IDs instead. "
-            f"Details: {error}"
+            "MySQL. Using family IDs instead."
         )
         return pd.DataFrame(
             columns=["product_family_id", "family_name"]

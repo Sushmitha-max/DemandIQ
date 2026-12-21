@@ -4,7 +4,7 @@ from src.config.settings import DASHBOARD_PAGES
 
 
 def render_navigation():
-    """Render the existing five-page sidebar navigation."""
+    """Render the dashboard sidebar navigation."""
 
     st.sidebar.markdown("### Workspace")
     page = st.sidebar.radio(

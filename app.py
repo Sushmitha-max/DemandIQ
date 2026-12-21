@@ -17,6 +17,10 @@ from src.ui.components import (
 )
 from src.ui.navigation import render_navigation
 from src.ui.filters import (
+    ALL_FAMILIES,
+    ALL_STORES,
+    apply_family_ranking_filters,
+    apply_store_ranking_filters,
     get_filter_options,
     render_filters,
 )
@@ -30,6 +34,7 @@ from src.pages.sales_forecast import render_sales_forecast
 from src.pages.store_performance import render_store_performance
 from src.pages.product_family import render_product_family
 from src.pages.business_insights import render_business_insights
+from src.pages.ai_assistant import render_ai_assistant
 
 
 st.set_page_config(
@@ -102,7 +107,7 @@ st.sidebar.markdown(
 )
 
 
-if filtered_data.empty:
+if filtered_data.empty and page != "AI Assistant":
     show_page_header(
         "DemandIQ",
         "Sales Intelligence and Demand Forecasting",
@@ -111,16 +116,58 @@ if filtered_data.empty:
     st.stop()
 
 
+store_ranking_data = apply_store_ranking_filters(
+    forecast_records,
+    st.session_state.applied_start_date,
+    st.session_state.applied_end_date,
+    st.session_state.applied_family,
+)
+
+family_ranking_data = apply_family_ranking_filters(
+    forecast_records,
+    st.session_state.applied_start_date,
+    st.session_state.applied_end_date,
+    st.session_state.applied_store,
+)
+
+
 PAGE_RENDERERS = {
     "Executive Overview": lambda data: render_executive_overview(
         data,
         minimum_date,
         maximum_date,
+        store_ranking_data,
+        family_ranking_data,
     ),
     "Sales Forecast Analysis": render_sales_forecast,
-    "Store Performance": render_store_performance,
-    "Product Family Analysis": render_product_family,
-    "Business Insights": render_business_insights,
+    "Store Performance": lambda data: render_store_performance(
+        data,
+        store_ranking_data,
+    ),
+    "Product Family Analysis": lambda data: render_product_family(
+        data,
+        family_ranking_data,
+    ),
+    "Business Insights": lambda data: render_business_insights(
+        data,
+        store_ranking_data,
+        family_ranking_data,
+    ),
+    "AI Assistant": lambda _data: render_ai_assistant(
+        forecast_records,
+        st.session_state.applied_start_date,
+        st.session_state.applied_end_date,
+        (
+            None
+            if st.session_state.applied_store == ALL_STORES
+            else st.session_state.applied_store
+        ),
+        (
+            None
+            if st.session_state.applied_family == ALL_FAMILIES
+            else st.session_state.applied_family
+        ),
+    ),
 }
 
 PAGE_RENDERERS[page](filtered_data)

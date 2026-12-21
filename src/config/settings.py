@@ -28,4 +28,5 @@ DASHBOARD_PAGES = [
     "Store Performance",
     "Product Family Analysis",
     "Business Insights",
+    "AI Assistant",
 ]

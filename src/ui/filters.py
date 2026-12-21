@@ -183,3 +183,37 @@ def apply_forecast_filters(
         ]
 
     return filtered_data
+
+
+def apply_store_ranking_filters(
+    forecast_data,
+    start_date,
+    end_date,
+    selected_family=ALL_FAMILIES,
+):
+    """Apply date and family filters while ignoring the Store filter."""
+
+    return apply_forecast_filters(
+        forecast_data,
+        start_date,
+        end_date,
+        selected_store=ALL_STORES,
+        selected_family=selected_family,
+    )
+
+
+def apply_family_ranking_filters(
+    forecast_data,
+    start_date,
+    end_date,
+    selected_store=ALL_STORES,
+):
+    """Apply date and store filters while ignoring the Family filter."""
+
+    return apply_forecast_filters(
+        forecast_data,
+        start_date,
+        end_date,
+        selected_store=selected_store,
+        selected_family=ALL_FAMILIES,
+    )

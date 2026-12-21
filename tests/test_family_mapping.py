@@ -96,7 +96,7 @@ def test_connection_error_from_invalid_credentials_returns_none(monkeypatch, cap
     )
 
     assert mysql_connection.create_connection() is None
-    assert "MySQL connection failed" in capsys.readouterr().out
+    assert capsys.readouterr().out == ""
 
 
 def test_query_error_returns_empty_mapping_and_releases_resources(monkeypatch):
@@ -117,7 +117,8 @@ def test_query_error_returns_empty_mapping_and_releases_resources(monkeypatch):
     result = family_mapping.load_family_mapping()
 
     assert result.empty
-    assert "query failed" in warnings[0]
+    assert "Using family IDs instead" in warnings[0]
+    assert "query failed" not in warnings[0]
     assert cursor.closed
     assert connection.closed
 
@@ -140,7 +141,8 @@ def test_missing_family_table_falls_back_and_closes_connection(monkeypatch):
     result = family_mapping.load_family_mapping()
 
     assert result.empty
-    assert "product_families table missing" in warnings[0]
+    assert "Using family IDs instead" in warnings[0]
+    assert "product_families table missing" not in warnings[0]
     assert cursor.closed
     assert connection.closed
 

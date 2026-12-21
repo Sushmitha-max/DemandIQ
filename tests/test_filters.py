@@ -11,7 +11,9 @@ import src.data.family_mapping as family_mapping
 from src.ui.filters import (
     ALL_FAMILIES,
     ALL_STORES,
+    apply_family_ranking_filters,
     apply_forecast_filters,
+    apply_store_ranking_filters,
     get_filter_options,
     initialize_filter_state,
     normalize_date_selection,
@@ -199,3 +201,209 @@ def test_app_handles_empty_applied_filter_without_rendering_a_page(monkeypatch):
         "No forecast records match the selected filters" in warning.value
         for warning in app.warning
     )
+
+
+@pytest.fixture
+def independent_ranking_data():
+    return pd.DataFrame(
+        [
+            {
+                "sales_date": pd.Timestamp("2024-01-01"),
+                "store_nbr": 1,
+                "product_family_id": 10,
+                "family_name": "Alpha",
+                "predicted_sales": 10.0,
+            },
+            {
+                "sales_date": pd.Timestamp("2024-01-01"),
+                "store_nbr": 33,
+                "product_family_id": 20,
+                "family_name": "AUTOMOTIVE",
+                "predicted_sales": 30.0,
+            },
+            {
+                "sales_date": pd.Timestamp("2024-01-02"),
+                "store_nbr": 33,
+                "product_family_id": 10,
+                "family_name": "Alpha",
+                "predicted_sales": 20.0,
+            },
+            {
+                "sales_date": pd.Timestamp("2024-01-02"),
+                "store_nbr": 44,
+                "product_family_id": 20,
+                "family_name": "AUTOMOTIVE",
+                "predicted_sales": 40.0,
+            },
+            {
+                "sales_date": pd.Timestamp("2024-01-03"),
+                "store_nbr": 44,
+                "product_family_id": 10,
+                "family_name": "Alpha",
+                "predicted_sales": 50.0,
+            },
+        ]
+    )
+
+
+def test_store_selection_does_not_restrict_store_ranking(
+    independent_ranking_data,
+):
+    result = apply_store_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 3),
+        selected_family=ALL_FAMILIES,
+    )
+
+    assert sorted(result["store_nbr"].unique().tolist()) == [1, 33, 44]
+
+
+def test_family_selection_does_not_restrict_family_ranking(
+    independent_ranking_data,
+):
+    result = apply_family_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 3),
+        selected_store=33,
+    )
+
+    assert sorted(result["family_name"].unique().tolist()) == [
+        "AUTOMOTIVE",
+        "Alpha",
+    ]
+
+
+def test_store_ranking_respects_product_family_filter(
+    independent_ranking_data,
+):
+    result = apply_store_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 3),
+        selected_family="Alpha",
+    )
+
+    assert sorted(result["store_nbr"].unique().tolist()) == [1, 33, 44]
+    assert set(result["family_name"]) == {"Alpha"}
+
+
+def test_family_ranking_respects_store_filter(
+    independent_ranking_data,
+):
+    result = apply_family_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 3),
+        selected_store=33,
+    )
+
+    assert set(result["store_nbr"]) == {33}
+    assert sorted(result["family_name"].unique().tolist()) == [
+        "AUTOMOTIVE",
+        "Alpha",
+    ]
+
+
+def test_independent_rankings_respect_date_range(
+    independent_ranking_data,
+):
+    store_result = apply_store_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 2),
+        date(2024, 1, 2),
+        selected_family=ALL_FAMILIES,
+    )
+    family_result = apply_family_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 2),
+        date(2024, 1, 2),
+        selected_store=ALL_STORES,
+    )
+
+    assert store_result["sales_date"].dt.date.unique().tolist() == [
+        date(2024, 1, 2)
+    ]
+    assert family_result["sales_date"].dt.date.unique().tolist() == [
+        date(2024, 1, 2)
+    ]
+
+
+def test_individual_store_still_respects_all_filters(
+    independent_ranking_data,
+):
+    result = apply_forecast_filters(
+        independent_ranking_data,
+        date(2024, 1, 2),
+        date(2024, 1, 3),
+        selected_store=33,
+        selected_family="Alpha",
+    )
+
+    assert result["store_nbr"].unique().tolist() == [33]
+    assert result["family_name"].unique().tolist() == ["Alpha"]
+    assert result["sales_date"].dt.date.unique().tolist() == [
+        date(2024, 1, 2)
+    ]
+
+
+def test_individual_family_still_respects_all_filters(
+    independent_ranking_data,
+):
+    result = apply_forecast_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 2),
+        selected_store=33,
+        selected_family="AUTOMOTIVE",
+    )
+
+    assert result["store_nbr"].unique().tolist() == [33]
+    assert result["family_name"].unique().tolist() == ["AUTOMOTIVE"]
+    assert result["sales_date"].dt.date.unique().tolist() == [
+        date(2024, 1, 1)
+    ]
+
+
+def test_reset_restores_full_independent_rankings(
+    independent_ranking_data,
+):
+    store_result = apply_store_ranking_filters(
+        independent_ranking_data,
+        START,
+        END,
+        selected_family=ALL_FAMILIES,
+    )
+    family_result = apply_family_ranking_filters(
+        independent_ranking_data,
+        START,
+        END,
+        selected_store=ALL_STORES,
+    )
+
+    assert sorted(store_result["store_nbr"].unique()) == [1, 33, 44]
+    assert sorted(family_result["family_name"].unique()) == [
+        "AUTOMOTIVE",
+        "Alpha",
+    ]
+
+
+def test_single_entity_and_empty_ranking_scopes(
+    independent_ranking_data,
+):
+    single_store = apply_store_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 1),
+        selected_family="Alpha",
+    )
+    assert single_store["store_nbr"].nunique() == 1
+
+    empty_store = apply_store_ranking_filters(
+        independent_ranking_data,
+        date(2024, 1, 1),
+        date(2024, 1, 1),
+        selected_family="Missing Family",
+    )
+    assert empty_store.empty
