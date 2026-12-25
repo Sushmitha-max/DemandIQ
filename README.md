@@ -34,6 +34,34 @@ Forecast values in this project are estimates. They are not confirmed sales outc
 - Shared date, store and product-family filters.
 - Dark visual identity with orange accents.
 
+## Dashboard Preview
+
+DemandIQ includes six interactive sections for exploring retail forecasts, evaluating model performance and understanding business patterns.
+
+1. Executive Overview
+
+![Executive Overview](screenshots/executive_overview_01.png)
+
+2. Sales Forecast Analysis
+
+![Sales Forecast Analysis](screenshots/sales_forecast_01.png)
+
+3. Store Performance
+
+![Store Performance](screenshots/store_performance_01.png)
+
+4. Product Family Analysis
+
+![Product Family Analysis](screenshots/product_family_01.png)
+
+5. Business Insights
+
+![Business Insights](screenshots/business_insight_01.png)
+
+6. AI Assistant
+
+![AI Assistant](screenshots/ai_assistant.png)
+
 ## Technology Stack
 
 - Python
@@ -199,7 +227,7 @@ Create `.env` locally. Never commit it.
 
 ```dotenv
 GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=openai/gpt-oss-20b
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 `GROQ_MODEL` is optional and defaults to `llama-3.3-70b-versatile`. The assistant remains unavailable until `GROQ_API_KEY` is configured, while the rest of the dashboard can continue to run.
